@@ -1,0 +1,96 @@
+import { createOverlayCanvas } from './canvas.js';
+import { createLoop } from './loop.js';
+import { createCursor } from './cursor.js';
+import { createParticles } from './particles.js';
+import { clearSpriteCache } from './sprites.js';
+import { resolveOptions } from './options.js';
+
+export { defaults } from './defaults.js';
+
+/** Inert controller returned when there is no DOM (server-side rendering). */
+function createInertController() {
+    const api = {
+        start: () => api,
+        stop: () => api,
+        destroy() { },
+        get isRunning() { return false; },
+        get isDestroyed() { return false; },
+    };
+    return api;
+}
+
+/**
+ * Creates a winter effect controller.
+ * @param {object} [userOptions] - Partial options, merged over the defaults.
+ */
+export function createWinter(userOptions = {}) {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+        return createInertController();
+    }
+
+    const options = resolveOptions(userOptions);
+    const overlay = createOverlayCanvas();
+    const cursor = createCursor(options.cursor);
+    const particles = createParticles(options.particles);
+
+    let running = false;
+    let destroyed = false;
+
+    const loop = createLoop((dt) => {
+        const { ctx, size } = overlay;
+        ctx.clearRect(0, 0, size.width, size.height);
+
+        cursor.update(dt);
+        particles.update(dt, cursor.position, size);
+
+        particles.draw(ctx, size.dpr); // flakes behind...
+        cursor.draw(ctx);              // ...the cursor on top
+    });
+
+    function motionAllowed() {
+        if (!options.respectReducedMotion) return true;
+        return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    const api = {
+        start() {
+            if (destroyed || running) return api;
+            if (!motionAllowed()) {
+                console.info(
+                    '[winter] not started: the OS requests reduced motion. ' +
+                    'Pass { respectReducedMotion: false } to override.'
+                );
+                return api;
+            }
+            overlay.mount();
+            cursor.attach();
+            loop.start();
+            running = true;
+            return api;
+        },
+
+        stop() {
+            if (!running) return api;
+            loop.stop();
+            cursor.detach();
+            particles.clear();
+            overlay.unmount();
+            running = false;
+            return api;
+        },
+
+        destroy() {
+            if (destroyed) return;
+            api.stop();
+            clearSpriteCache();
+            destroyed = true;
+        },
+
+        get isRunning() { return running; },
+        get isDestroyed() { return destroyed; },
+    };
+
+    if (options.autoStart) api.start();
+
+    return api;
+}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@aanid/winter playground</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 200vh;
+            font-family: system-ui, sans-serif;
+            color: #e8f1ff;
+            background: linear-gradient(180deg, #0b1a33 0%, #1c3b6b 100%);
+        }
+
+        main {
+            padding: 4rem 2rem;
+            max-width: 40rem;
+        }
+
+        button {
+            padding: .6rem 1rem;
+            margin-right: .5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>❄️ @aanid/winter playground</h1>
+        <p>Move your mouse around. The button below is here to prove clicks still work through the overlay later.</p>
+        <button id="start">Start</button>
+        <button id="stop">Stop</button>
+        <button id="destroy">Destroy</button>
+    </main>
+
+    <script type="module">
+        import { createWinter } from '../src/index.js';
+
+        const winter = createWinter({
+            cursor: { type: 'snowflake', size: 28 },
+            particles: false
+        });
+
+        window.winter = winter; // so you can poke at it from the DevTools console
+
+        document.getElementById('start').onclick = () => winter.start();
+        document.getElementById('stop').onclick = () => winter.stop();
+        document.getElementById('destroy').onclick = () => winter.destroy();
+    </script>
+</body>
+
+</html>
