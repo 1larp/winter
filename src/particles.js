@@ -58,18 +58,22 @@ export function createParticles(options) {
     }
 
     return {
-        update(dt, pointer, bounds) {
+        update(dt, pointer, world) {
             emitFromMovement(pointer);
+
+            const floor = world.floor;
 
             // Iterate backwards so swap-and-pop removal is safe.
             for (let i = list.length - 1; i >= 0; i--) {
                 const p = list[i];
                 p.age += dt;
-                p.x += p.vx * dt;
+                p.x += (p.vx + world.wind.x) * dt;
                 p.y += p.vy * dt;
                 p.rotation += p.spin * dt;
 
-                if (p.age >= p.life || p.y - p.size > bounds.height) {
+                const offScreen = p.y - p.size > floor;
+                if (p.age >= p.life || offScreen) {
+                    if (offScreen && world.onLand) world.onLand(p);
                     list[i] = list[list.length - 1];
                     list.pop();
                 }

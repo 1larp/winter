@@ -4,6 +4,7 @@ import { createCursor } from './cursor.js';
 import { createParticles } from './particles.js';
 import { clearSpriteCache } from './sprites.js';
 import { resolveOptions } from './options.js';
+import { createWorld } from './world.js';
 
 export { defaults } from './defaults.js';
 
@@ -30,6 +31,7 @@ export function createWinter(userOptions = {}) {
 
     const options = resolveOptions(userOptions);
     const overlay = createOverlayCanvas();
+    const world = createWorld(overlay.size);
     const cursor = createCursor(options.cursor);
     const particles = createParticles(options.particles);
 
@@ -41,7 +43,7 @@ export function createWinter(userOptions = {}) {
         ctx.clearRect(0, 0, size.width, size.height);
 
         cursor.update(dt);
-        particles.update(dt, cursor.position, size);
+        particles.update(dt, cursor.position, world);
 
         particles.draw(ctx, size.dpr); // flakes behind...
         cursor.draw(ctx);              // ...the cursor on top
