@@ -120,9 +120,11 @@ export function createPile(options, world) {
             for (let k = -r; k <= r; k++) {
                 const i = center + k;
                 if (i < 0 || i >= cols) continue;
+                const h = heights[i];
+                if (h >= cap) continue; // already at or above this cap: leave it alone
                 const weight = (1 - Math.abs(k) / (r + 1)) / sum;
-                const room = Math.max(0, 1 - heights[i] / cap); // soft cap
-                heights[i] = Math.min(cap, heights[i] + amount * weight * room);
+                const room = 1 - h / cap; // soft cap
+                heights[i] = Math.min(cap, h + amount * weight * room);
             }
 
             hasSnow = true;
