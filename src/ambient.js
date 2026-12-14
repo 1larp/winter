@@ -1,4 +1,5 @@
 import { getSprite } from './sprites.js';
+import { windProps, applyWind } from './world.js';
 
 const TAU = Math.PI * 2;
 const MAX_SPAWN_PER_FRAME = 20;
@@ -29,8 +30,10 @@ export function createAmbient(options, world, onLand) {
             swayAmount: inRange(options.swayAmount),
             swaySpeed: inRange(options.swaySpeed),
             phase: Math.random() * TAU,
+            ...windProps(0.2, 2),
             sprite: null,
             spriteDpr: 0,
+
         });
     }
 
@@ -62,7 +65,8 @@ export function createAmbient(options, world, onLand) {
             for (let i = list.length - 1; i >= 0; i--) {
                 const p = list[i];
                 p.age += dt;
-                p.x += (p.vx + world.wind.x) * dt;
+                p.x += p.vx * dt;
+                applyWind(p, world.wind.x, dt);
                 p.y += p.vy * dt;
 
                 const drawX = p.x + Math.sin(p.age * p.swaySpeed + p.phase) * p.swayAmount;

@@ -1,4 +1,5 @@
 import { getSprite } from './sprites.js';
+import { windProps, applyWind } from './world.js';
 
 const TAU = Math.PI * 2;
 const MAX_SPAWN_PER_FRAME = 10;
@@ -32,6 +33,7 @@ export function createParticles(options, world) {
             swayAmount: inRange(options.swayAmount),
             swaySpeed: inRange(options.swaySpeed),
             phase: Math.random() * TAU,
+            ...windProps(0.5, 1.5),
             rotation: Math.random() * TAU,
             spin: options.rotate ? rand(-1.5, 1.5) : 0,
             sprite: null,
@@ -69,7 +71,8 @@ export function createParticles(options, world) {
             for (let i = list.length - 1; i >= 0; i--) {
                 const p = list[i];
                 p.age += dt;
-                p.x += (p.vx + world.wind.x) * dt;
+                p.x += p.vx * dt;
+                applyWind(p, world.wind.x, dt);
                 p.y += p.vy * dt;
                 p.rotation += p.spin * dt;
 
