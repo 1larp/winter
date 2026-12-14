@@ -105,7 +105,7 @@ export interface GustOptions {
     interval?: Range;
     /** 0.1 to 5. Default: 1 */
     strength?: number;
-    /** Default: 'random' */
+    /** 'random' picks a side. Defaults to the configured wind.gust.direction    . */
     direction?: 'left' | 'right' | 'random';
     /** Seconds a gust lasts (1 to 20). Default: 4 */
     duration?: number;
