@@ -1,6 +1,6 @@
 {
     "name": "winter-cursor",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "A lightweight, zero-dependency winter cursor and snow effect: snowflake trail, piling snow, wind gusts and scroll physics, on a click-through canvas.",
     "type": "module",
     "main": "./src/index.js",
