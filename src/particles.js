@@ -2,17 +2,18 @@ import { getSprite } from './sprites.js';
 
 const TAU = Math.PI * 2;
 const MAX_SPAWN_PER_FRAME = 10;
-const FADE_START = 0.7; // fraction of lifetime at which a flake starts fading out
+const FADE_START = 0.7;
+const MAX_AGE = 60; // safety: seconds before a landing-mode flake is discarded
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const inRange = ([min, max]) => rand(min, max);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-export function createParticles(options) {
+export function createParticles(options, world) {
     const list = [];
     let lastX = null;
     let lastY = null;
-    let carry = 0; // fractional flakes owed from previous frames
+    let carry = 0;
 
     function spawn(x, y) {
         if (list.length >= options.maxParticles) return;
@@ -25,14 +26,15 @@ export function createParticles(options) {
             shape: pick(options.shapes),
             color: pick(options.colors),
             opacity: inRange(options.opacity),
-            life: inRange(options.lifetime),
+            // With a pile, flakes live until they land, so they never fade by age.
+            life: world.landing ? Infinity : inRange(options.lifetime),
             age: 0,
             swayAmount: inRange(options.swayAmount),
             swaySpeed: inRange(options.swaySpeed),
             phase: Math.random() * TAU,
             rotation: Math.random() * TAU,
             spin: options.rotate ? rand(-1.5, 1.5) : 0,
-            sprite: null,     // filled in on first draw
+            sprite: null,
             spriteDpr: 0,
         });
     }
@@ -58,10 +60,10 @@ export function createParticles(options) {
     }
 
     return {
-        update(dt, pointer, world) {
+        update(dt, pointer) {
             emitFromMovement(pointer);
 
-            const floor = world.floor;
+            const { width, height } = world.size;
 
             // Iterate backwards so swap-and-pop removal is safe.
             for (let i = list.length - 1; i >= 0; i--) {
@@ -71,9 +73,25 @@ export function createParticles(options) {
                 p.y += p.vy * dt;
                 p.rotation += p.spin * dt;
 
-                const offScreen = p.y - p.size > floor;
-                if (p.age >= p.life || offScreen) {
-                    if (offScreen && world.onLand) world.onLand(p);
+                let remove = false;
+
+                if (world.landing) {
+                    const drawX = p.x + Math.sin(p.age * p.swaySpeed + p.phase) * p.swayAmount;
+                    if (p.vy > 0 && p.y + p.size * 0.3 >= world.surfaceAt(drawX)) {
+                        if (world.onLand) world.onLand(drawX, p);
+                        remove = true;
+                    } else if (
+                        p.age > MAX_AGE ||
+                        p.x < -100 || p.x > width + 100 ||
+                        p.y < -200 || p.y > height + 100
+                    ) {
+                        remove = true;
+                    }
+                } else if (p.age >= p.life || p.y - p.size > height) {
+                    remove = true;
+                }
+
+                if (remove) {
                     list[i] = list[list.length - 1];
                     list.pop();
                 }
@@ -82,7 +100,6 @@ export function createParticles(options) {
 
         draw(ctx, dpr) {
             for (const p of list) {
-                // Look the sprite up once per flake (again only if the DPR changes, e.g. on zoom).
                 if (p.spriteDpr !== dpr) {
                     p.sprite = getSprite(p.shape, p.size, p.color, options.glowColor, options.glowBlur, dpr);
                     p.spriteDpr = dpr;
@@ -97,12 +114,10 @@ export function createParticles(options) {
                 const { canvas, box } = p.sprite;
 
                 ctx.globalAlpha = p.opacity * fade;
-                // One matrix = translate + rotate + DPR scale, with no save()/restore().
                 ctx.setTransform(cos, sin, -sin, cos, (p.x + swayX) * dpr, p.y * dpr);
                 ctx.drawImage(canvas, -box / 2, -box / 2, box, box);
             }
 
-            // Restore the canvas's normal state for whatever draws next (the cursor).
             ctx.globalAlpha = 1;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         },

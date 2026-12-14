@@ -41,7 +41,7 @@
 
         const winter = createWinter({
             cursor: { type: 'snowflake', size: 28 },
-            particles: true
+            particles: { fallSpeed: [150, 300] }
         });
 
         window.winter = winter; // so you can poke at it from the DevTools console

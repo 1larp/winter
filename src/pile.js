@@ -1,0 +1,187 @@
+const REDRAW_INTERVAL = 1 / 30; // max pile redraws per second
+const RELAX_STEP = 1 / 60;      // fixed timestep for settling
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+export function createPile(options, world) {
+    const colW = options.columnWidth;
+    const pad = Math.ceil(options.glowBlur * 1.5) + 4;      // room for the glow above the pile
+    const layerCssHeight = Math.ceil(options.maxHeight + pad);
+
+    let heights = new Float32Array(0);
+    let cols = 0;
+    let hasSnow = false;
+    let dirty = false;
+    let settling = false;
+    let flip = false;
+    let relaxClock = 0;
+    let sinceRedraw = 0;
+
+    let layer = null;
+    let lctx = null;
+
+    function resizeColumns(width) {
+        const next = Math.ceil(width / colW) + 1;
+        if (next === cols) return;
+        const old = heights;
+        heights = new Float32Array(next);
+        heights.set(old.subarray(0, Math.min(cols, next))); // keep existing snow in place
+        cols = next;
+        dirty = true;
+    }
+
+    function ensureLayer(width, dpr) {
+        if (!layer) {
+            layer = document.createElement('canvas');
+            lctx = layer.getContext('2d');
+        }
+        const w = Math.round(width * dpr);
+        const h = Math.round(layerCssHeight * dpr);
+        if (layer.width !== w || layer.height !== h) {
+            layer.width = w;
+            layer.height = h;
+            dirty = true;
+        }
+    }
+
+    /** One settling pass: slides snow from steep spots to lower neighbors. */
+    function relax() {
+        const maxDiff = options.slope * colW;
+        let moved = false;
+        flip = !flip; // alternate direction so drifts don't lean one way
+        for (let n = 0; n < cols - 1; n++) {
+            const i = flip ? cols - 2 - n : n;
+            const diff = heights[i] - heights[i + 1];
+            const excess = Math.abs(diff) - maxDiff;
+            if (excess > 0.01) {
+                const move = excess * 0.25 * Math.sign(diff);
+                heights[i] -= move;
+                heights[i + 1] += move;
+                moved = true;
+            }
+        }
+        return moved;
+    }
+
+    function redraw() {
+        const { width, dpr } = world.size;
+
+        lctx.setTransform(1, 0, 0, 1, 0, 0);
+        lctx.clearRect(0, 0, layer.width, layer.height);
+        lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        lctx.beginPath();
+        lctx.moveTo(0, layerCssHeight);
+        lctx.lineTo(0, layerCssHeight - heights[0]);
+        for (let i = 0; i < cols; i++) {
+            lctx.lineTo(i * colW + colW / 2, layerCssHeight - heights[i]);
+        }
+        lctx.lineTo(width, layerCssHeight - heights[cols - 1]);
+        lctx.lineTo(width, layerCssHeight);
+        lctx.closePath();
+
+        lctx.globalAlpha = options.opacity;
+        lctx.fillStyle = options.color;
+        if (options.glowBlur > 0) {
+            lctx.shadowColor = options.glowColor;
+            lctx.shadowBlur = options.glowBlur * dpr; // shadowBlur ignores transforms
+        }
+        lctx.fill();
+    }
+
+    return {
+        /** Snow surface height (px above the floor) at an x position. */
+        heightAt(x) {
+            if (!options.enabled || !cols) return 0;
+            const f = x / colW - 0.5; // columns are drawn at their centers
+            const i = Math.floor(f);
+            const t = f - i;
+            const a = heights[clamp(i, 0, cols - 1)];
+            const b = heights[clamp(i + 1, 0, cols - 1)];
+            return a + (b - a) * t;
+        },
+
+        /** A flake landed at x: add its snow to nearby columns. */
+        add(x, size) {
+            if (!options.enabled || !cols || options.maxHeight <= 0) return;
+            const amount = size * options.growth;
+            const center = clamp(Math.floor(x / colW), 0, cols - 1);
+            const r = Math.max(1, Math.round(size / colW)); // half-width in columns
+
+            let sum = 0;
+            for (let k = -r; k <= r; k++) sum += 1 - Math.abs(k) / (r + 1);
+
+            for (let k = -r; k <= r; k++) {
+                const i = center + k;
+                if (i < 0 || i >= cols) continue;
+                const weight = (1 - Math.abs(k) / (r + 1)) / sum;
+                const room = Math.max(0, 1 - heights[i] / options.maxHeight); // soft cap
+                heights[i] = Math.min(options.maxHeight, heights[i] + amount * weight * room);
+            }
+
+            hasSnow = true;
+            dirty = true;
+            settling = true;
+        },
+
+        update(dt) {
+            if (!options.enabled) return;
+            const { width, dpr } = world.size;
+            resizeColumns(width);
+            ensureLayer(width, dpr);
+
+            if (settling) {
+                relaxClock += dt;
+                let steps = 0;
+                let movedAny = false;
+                while (relaxClock >= RELAX_STEP && steps < 4) {
+                    relaxClock -= RELAX_STEP;
+                    steps++;
+                    if (relax()) movedAny = true;
+                }
+                relaxClock = Math.min(relaxClock, RELAX_STEP);
+                if (steps > 0) {
+                    settling = movedAny;
+                    if (movedAny) dirty = true;
+                }
+            }
+
+            sinceRedraw += dt;
+            if (dirty && hasSnow && sinceRedraw >= REDRAW_INTERVAL) {
+                redraw();
+                dirty = false;
+                sinceRedraw = 0;
+            }
+        },
+
+        draw(ctx) {
+            if (!options.enabled || !hasSnow || !layer) return;
+            ctx.drawImage(
+                layer,
+                0,
+                world.size.height - layerCssHeight,
+                world.size.width,
+                layerCssHeight
+            );
+        },
+
+        clear() {
+            heights.fill(0);
+            hasSnow = false;
+            dirty = false;
+            settling = false;
+            if (layer) {
+                lctx.setTransform(1, 0, 0, 1, 0, 0);
+                lctx.clearRect(0, 0, layer.width, layer.height);
+            }
+        },
+
+        destroy() {
+            this.clear();
+            layer = null;
+            lctx = null;
+            heights = new Float32Array(0);
+            cols = 0;
+        },
+    };
+}

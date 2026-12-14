@@ -2,9 +2,10 @@ import { createOverlayCanvas } from './canvas.js';
 import { createLoop } from './loop.js';
 import { createCursor } from './cursor.js';
 import { createParticles } from './particles.js';
+import { createPile } from './pile.js';
+import { createWorld } from './world.js';
 import { clearSpriteCache } from './sprites.js';
 import { resolveOptions } from './options.js';
-import { createWorld } from './world.js';
 
 export { defaults } from './defaults.js';
 
@@ -33,7 +34,15 @@ export function createWinter(userOptions = {}) {
     const overlay = createOverlayCanvas();
     const world = createWorld(overlay.size);
     const cursor = createCursor(options.cursor);
-    const particles = createParticles(options.particles);
+    const pile = createPile(options.pile, world);
+    const particles = createParticles(options.particles, world);
+
+    // Wire the pile into the world: flakes now land on the snow surface.
+    if (options.pile.enabled) {
+        world.landing = true;
+        world.surfaceAt = (x) => world.floor - pile.heightAt(x);
+        world.onLand = (x, p) => pile.add(x, p.size);
+    }
 
     let running = false;
     let destroyed = false;
@@ -43,10 +52,12 @@ export function createWinter(userOptions = {}) {
         ctx.clearRect(0, 0, size.width, size.height);
 
         cursor.update(dt);
-        particles.update(dt, cursor.position, world);
+        particles.update(dt, cursor.position);
+        pile.update(dt);
 
-        particles.draw(ctx, size.dpr); // flakes behind...
-        cursor.draw(ctx);              // ...the cursor on top
+        particles.draw(ctx, size.dpr); // falling flakes...
+        pile.draw(ctx);                // ...tucked into the snow...
+        cursor.draw(ctx);              // ...cursor always on top
     });
 
     function motionAllowed() {
@@ -76,6 +87,7 @@ export function createWinter(userOptions = {}) {
             loop.stop();
             cursor.detach();
             particles.clear();
+            pile.clear();
             overlay.unmount();
             running = false;
             return api;
@@ -84,6 +96,7 @@ export function createWinter(userOptions = {}) {
         destroy() {
             if (destroyed) return;
             api.stop();
+            pile.destroy();
             clearSpriteCache();
             destroyed = true;
         },

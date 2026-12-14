@@ -30,6 +30,17 @@ export const defaults = {
         rotate: true,
         glowColor: 'rgba(170, 215, 255, 0.8)',
         glowBlur: 8,
-        maxParticles: 400,
+        maxParticles: 800,
+    },
+    pile: {
+        enabled: true,
+        maxHeight: 120,       // px: the tallest the snow can get
+        columnWidth: 4,       // px: resolution of the pile (smaller = smoother but slightly more work)
+        growth: 0.4,          // how much height each landed flake adds, relative to its size
+        slope: 0.6,           // how steep drifts can get before they slump (higher = steeper)
+        color: '#ffffff',
+        opacity: 0.95,
+        glowColor: 'rgba(170, 215, 255, 0.7)',
+        glowBlur: 12,         // 0 disables the glow
     },
 };

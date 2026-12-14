@@ -58,7 +58,7 @@ export function resolveOptions(userOptions) {
     const input = isPlainObject(userOptions) ? { ...userOptions } : {};
 
     // Shorthand: `cursor: false` / `particles: false` switch a part off.
-    for (const key of ['cursor', 'particles']) {
+    for (const key of ['cursor', 'particles', 'pile']) {
         if (input[key] === false) input[key] = { enabled: false };
         else if (input[key] === true) input[key] = {};
     }
@@ -68,6 +68,8 @@ export function resolveOptions(userOptions) {
     const dp = defaults.particles;
     const c = isPlainObject(m.cursor) ? m.cursor : dc;
     const p = isPlainObject(m.particles) ? m.particles : dp;
+    const dpl = defaults.pile;
+    const pl = isPlainObject(m.pile) ? m.pile : dpl;
 
     return {
         autoStart: m.autoStart !== false,
@@ -102,6 +104,18 @@ export function resolveOptions(userOptions) {
             glowColor: str(p.glowColor, dp.glowColor),
             glowBlur: num(p.glowBlur, dp.glowBlur, 0, 60),
             maxParticles: Math.floor(num(p.maxParticles, dp.maxParticles, 0, 5000)),
+        },
+
+        pile: {
+            enabled: pl.enabled !== false,
+            maxHeight: num(pl.maxHeight, dpl.maxHeight, 0, 600),
+            columnWidth: num(pl.columnWidth, dpl.columnWidth, 2, 20),
+            growth: num(pl.growth, dpl.growth, 0, 5),
+            slope: num(pl.slope, dpl.slope, 0.1, 3),
+            color: str(pl.color, dpl.color),
+            opacity: num(pl.opacity, dpl.opacity, 0, 1),
+            glowColor: str(pl.glowColor, dpl.glowColor),
+            glowBlur: num(pl.glowBlur, dpl.glowBlur, 0, 60),
         },
     };
 }
