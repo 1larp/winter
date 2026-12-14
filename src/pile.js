@@ -102,9 +102,13 @@ export function createPile(options, world) {
         },
 
         /** A flake landed at x: add its snow to nearby columns. */
-        add(x, size) {
-            if (!options.enabled || !cols || options.maxHeight <= 0) return;
-            const amount = size * options.growth;
+        /** A flake landed at x: add its snow to nearby columns. */
+        add(x, size, opts = {}) {
+            const growth = opts.growth ?? options.growth;
+            const cap = Math.min(opts.cap ?? options.maxHeight, options.maxHeight);
+            if (!options.enabled || !cols || cap <= 0) return;
+
+            const amount = size * growth;
             const center = clamp(Math.floor(x / colW), 0, cols - 1);
             const r = Math.max(1, Math.round(size / colW)); // half-width in columns
 
@@ -115,8 +119,8 @@ export function createPile(options, world) {
                 const i = center + k;
                 if (i < 0 || i >= cols) continue;
                 const weight = (1 - Math.abs(k) / (r + 1)) / sum;
-                const room = Math.max(0, 1 - heights[i] / options.maxHeight); // soft cap
-                heights[i] = Math.min(options.maxHeight, heights[i] + amount * weight * room);
+                const room = Math.max(0, 1 - heights[i] / cap); // soft cap
+                heights[i] = Math.min(cap, heights[i] + amount * weight * room);
             }
 
             hasSnow = true;

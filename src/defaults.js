@@ -43,4 +43,18 @@ export const defaults = {
         glowColor: 'rgba(170, 215, 255, 0.7)',
         glowBlur: 12,         // 0 disables the glow
     },
+    ambient: {
+        enabled: false,          // off by default; ambient: true turns it on
+        density: 6,              // specks spawned per second per 1000px of screen width
+        size: [1, 3],            // px
+        opacity: [0.25, 0.6],
+        colors: ['#ffffff', '#dcecff'],
+        fallSpeed: [20, 50],     // px/second
+        drift: [-8, 8],          // px/second
+        swayAmount: [2, 10],     // px
+        swaySpeed: [0.5, 1.5],   // radians/second
+        growth: 0.7,             // how much height each speck adds to the pile
+        maxHeight: 8,            // px: the dust layer never builds higher than this on its own
+        maxParticles: 600,
+    },
 };

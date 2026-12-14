@@ -6,6 +6,7 @@ import { createPile } from './pile.js';
 import { createWorld } from './world.js';
 import { clearSpriteCache } from './sprites.js';
 import { resolveOptions } from './options.js';
+import { createAmbient } from './ambient.js';
 
 export { defaults } from './defaults.js';
 
@@ -36,6 +37,12 @@ export function createWinter(userOptions = {}) {
     const cursor = createCursor(options.cursor);
     const pile = createPile(options.pile, world);
     const particles = createParticles(options.particles, world);
+    const ambient = createAmbient(options.ambient, world, (x, p) =>
+        pile.add(x, p.size, {
+            growth: options.ambient.growth,
+            cap: options.ambient.maxHeight,
+        })
+    );
 
     // Wire the pile into the world: flakes now land on the snow surface.
     if (options.pile.enabled) {
@@ -52,10 +59,12 @@ export function createWinter(userOptions = {}) {
         ctx.clearRect(0, 0, size.width, size.height);
 
         cursor.update(dt);
+        ambient.update(dt);
         particles.update(dt, cursor.position);
         pile.update(dt);
 
-        particles.draw(ctx, size.dpr); // falling flakes...
+        ambient.draw(ctx, size.dpr);   // dust furthest back...
+        particles.draw(ctx, size.dpr); // ...falling flakes...
         pile.draw(ctx);                // ...tucked into the snow...
         cursor.draw(ctx);              // ...cursor always on top
     });
@@ -86,7 +95,7 @@ export function createWinter(userOptions = {}) {
             if (!running) return api;
             loop.stop();
             cursor.detach();
-            particles.clear();
+            particles.clear(); ambient.clear();
             pile.clear();
             overlay.unmount();
             running = false;

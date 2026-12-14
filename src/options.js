@@ -58,9 +58,9 @@ export function resolveOptions(userOptions) {
     const input = isPlainObject(userOptions) ? { ...userOptions } : {};
 
     // Shorthand: `cursor: false` / `particles: false` switch a part off.
-    for (const key of ['cursor', 'particles', 'pile']) {
+    for (const key of ['cursor', 'particles', 'pile', 'ambient']) {
         if (input[key] === false) input[key] = { enabled: false };
-        else if (input[key] === true) input[key] = {};
+        else if (input[key] === true) input[key] = key === 'ambient' ? { enabled: true } : {};
     }
 
     const m = merge(defaults, input);
@@ -70,6 +70,8 @@ export function resolveOptions(userOptions) {
     const p = isPlainObject(m.particles) ? m.particles : dp;
     const dpl = defaults.pile;
     const pl = isPlainObject(m.pile) ? m.pile : dpl;
+    const da = defaults.ambient;
+    const a = isPlainObject(m.ambient) ? m.ambient : da;
 
     return {
         autoStart: m.autoStart !== false,
@@ -116,6 +118,20 @@ export function resolveOptions(userOptions) {
             opacity: num(pl.opacity, dpl.opacity, 0, 1),
             glowColor: str(pl.glowColor, dpl.glowColor),
             glowBlur: num(pl.glowBlur, dpl.glowBlur, 0, 60),
+        },
+        ambient: {
+            enabled: a.enabled === true,
+            density: num(a.density, da.density, 0, 200),
+            size: range(a.size, da.size, 0.5, 8),
+            opacity: range(a.opacity, da.opacity, 0, 1),
+            colors: list(a.colors, da.colors),
+            fallSpeed: range(a.fallSpeed, da.fallSpeed, 1, 500),
+            drift: range(a.drift, da.drift, -500, 500),
+            swayAmount: range(a.swayAmount, da.swayAmount, 0, 50),
+            swaySpeed: range(a.swaySpeed, da.swaySpeed, 0, 10),
+            growth: num(a.growth, da.growth, 0, 5),
+            maxHeight: num(a.maxHeight, da.maxHeight, 0, 100),
+            maxParticles: Math.floor(num(a.maxParticles, da.maxParticles, 0, 3000)),
         },
     };
 }
