@@ -34,6 +34,7 @@ export function createParticles(options, world) {
             swaySpeed: inRange(options.swaySpeed),
             phase: Math.random() * TAU,
             ...windProps(0.5, 1.5),
+            scrollFactor: rand(world.scroll.inertia[0], world.scroll.inertia[1]),
             rotation: Math.random() * TAU,
             spin: options.rotate ? rand(-1.5, 1.5) : 0,
             sprite: null,
@@ -73,6 +74,7 @@ export function createParticles(options, world) {
                 p.age += dt;
                 p.x += p.vx * dt;
                 applyWind(p, world.wind.x, dt);
+                p.y -= world.scroll.delta * p.scrollFactor;
                 p.y += p.vy * dt;
                 p.rotation += p.spin * dt;
 

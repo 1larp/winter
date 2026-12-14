@@ -31,6 +31,7 @@ export function createAmbient(options, world, onLand) {
             swaySpeed: inRange(options.swaySpeed),
             phase: Math.random() * TAU,
             ...windProps(0.2, 2),
+            scrollFactor: rand(world.scroll.inertia[0], world.scroll.inertia[1]),
             sprite: null,
             spriteDpr: 0,
 
@@ -67,6 +68,7 @@ export function createAmbient(options, world, onLand) {
                 p.age += dt;
                 p.x += p.vx * dt;
                 applyWind(p, world.wind.x, dt);
+                p.y -= world.scroll.delta * p.scrollFactor;
                 p.y += p.vy * dt;
 
                 const drawX = p.x + Math.sin(p.age * p.swaySpeed + p.phase) * p.swayAmount;

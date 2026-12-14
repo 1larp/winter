@@ -67,4 +67,11 @@ export const defaults = {
             duration: 4,           // seconds the gust lasts
         },
     },
+
+    scroll: {
+        enabled: true,           // false = snow ignores page scrolling entirely
+        inertia: [0.2, 0.7],     // [min, max] how far airborne snow follows the page when you scroll (0 = stuck to screen, 1 = stuck to page)
+        kick: 1,                 // 0 to 5: how much a fast scroll shakes snow off the pile (0 = never)
+        threshold: 400,          // px/s: scroll speed below this never disturbs the pile
+    },
 };

@@ -170,6 +170,28 @@ export function createPile(options, world) {
             settling = true; // the edges of a cleared patch slump
         },
 
+        /**
+         * Randomly lifts a fraction of snow from `count` columns (used by scroll kick).
+         * onLift(x, lift) receives the height removed, so the caller can return it later.
+         */
+        scatter(count, fraction, onLift) {
+            if (!options.enabled || !hasSnow || !cols) return;
+            let any = false;
+            for (let n = 0; n < count; n++) {
+                const i = Math.floor(Math.random() * cols);
+                const h = heights[i];
+                if (h < 0.8) continue;
+                const lift = Math.min(h, h * fraction * (0.5 + Math.random()));
+                heights[i] = h - lift;
+                any = true;
+                if (onLift) onLift(i * colW + colW / 2, lift);
+            }
+            if (any) {
+                dirty = true;
+                settling = true; // the notches slump into smooth dips
+            }
+        },
+
         update(dt) {
             if (!options.enabled) return;
             const { width, dpr } = world.size;

@@ -59,7 +59,7 @@ export function resolveOptions(userOptions) {
     const input = isPlainObject(userOptions) ? { ...userOptions } : {};
 
     // Shorthand: `cursor: false` / `particles: false` switch a part off.
-    for (const key of ['cursor', 'particles', 'pile', 'ambient', 'wind']) {
+    for (const key of ['cursor', 'particles', 'pile', 'ambient', 'wind', 'scroll']) {
         if (input[key] === false) input[key] = { enabled: false };
         else if (input[key] === true) input[key] = key === 'ambient' ? { enabled: true } : {};
     }
@@ -77,6 +77,8 @@ export function resolveOptions(userOptions) {
     const w = isPlainObject(m.wind) ? m.wind : dw;
     const dg = dw.gust;
     const g = isPlainObject(w.gust) ? w.gust : dg;
+    const ds = defaults.scroll;
+    const s = isPlainObject(m.scroll) ? m.scroll : ds;
 
     return {
         autoStart: m.autoStart !== false,
@@ -147,6 +149,12 @@ export function resolveOptions(userOptions) {
                 direction: DIRECTIONS.includes(g.direction) ? g.direction : dg.direction,
                 duration: num(g.duration, dg.duration, 1, 20),
             },
+        },
+        scroll: {
+            enabled: s.enabled !== false,
+            inertia: range(s.inertia, ds.inertia, 0, 1),
+            kick: num(s.kick, ds.kick, 0, 5),
+            threshold: num(s.threshold, ds.threshold, 0, 5000),
         },
     };
 }

@@ -8,6 +8,7 @@ import { clearSpriteCache } from './sprites.js';
 import { resolveOptions } from './options.js';
 import { createAmbient } from './ambient.js';
 import { createWind } from './wind.js';
+import { createScroll } from './scroll.js';
 
 export { defaults } from './defaults.js';
 
@@ -36,10 +37,12 @@ export function createWinter(userOptions = {}) {
     const options = resolveOptions(userOptions);
     const overlay = createOverlayCanvas();
     const world = createWorld(overlay.size);
+    world.scroll.inertia = options.scroll.enabled ? options.scroll.inertia : [0, 0];
     const cursor = createCursor(options.cursor);
     const pile = createPile(options.pile, world);
     const particles = createParticles(options.particles, world);
     const wind = createWind(options.wind, world, pile, options.pile.color);
+    const scroll = createScroll(options.scroll, world, pile, options.pile.color);
     const ambient = createAmbient(options.ambient, world, (x, p) =>
         pile.add(x, p.size, {
             growth: options.ambient.growth,
@@ -62,6 +65,7 @@ export function createWinter(userOptions = {}) {
         ctx.clearRect(0, 0, size.width, size.height);
 
         cursor.update(dt);
+        scroll.update(dt);
         wind.update(dt);
         ambient.update(dt);
         particles.update(dt, cursor.position);
@@ -71,6 +75,7 @@ export function createWinter(userOptions = {}) {
         particles.draw(ctx, size.dpr); // ...falling flakes...
         pile.draw(ctx);                // ...tucked into the snow...
         wind.draw(ctx, size.dpr);      // ...blown snow in front of the pile...
+        scroll.draw(ctx, size.dpr);    // ...kicked-up snow...
         cursor.draw(ctx);              // ...cursor always on top
     });
 
@@ -100,7 +105,7 @@ export function createWinter(userOptions = {}) {
             if (!running) return api;
             loop.stop();
             cursor.detach();
-            particles.clear(); wind.clear(); ambient.clear();
+            particles.clear(); wind.clear(); scroll.clear(); ambient.clear();
             pile.clear();
             overlay.unmount();
             running = false;

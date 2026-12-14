@@ -8,7 +8,7 @@
     <style>
         body {
             margin: 0;
-            min-height: 200vh;
+            min-height: 500vh;
             font-family: system-ui, sans-serif;
             color: #e8f1ff;
             background: linear-gradient(180deg, #0b1a33 0%, #1c3b6b 100%);
@@ -46,6 +46,7 @@
             pile: { enabled: true },
             ambient: { enabled: true, fallSpeed: [80, 150], density: 15 },
             wind: { gust: { interval: [8, 12] } },
+            scroll: false
         });
 
         window.winter = winter; // so you can poke at it from the DevTools console
