@@ -1,24 +1,44 @@
 {
-    "name": "@aanid/winter",
+    "name": "winter-cursor",
     "version": "0.1.0",
-    "description": "later",
+    "description": "A lightweight, zero-dependency winter cursor and snow effect: snowflake trail, piling snow, wind gusts and scroll physics, on a click-through canvas.",
     "type": "module",
     "main": "./src/index.js",
     "module": "./src/index.js",
+    "types": "./src/index.d.ts",
     "exports": {
-        ".": "./src/index.js"
+        ".": {
+            "types": "./src/index.d.ts",
+            "default": "./src/index.js"
+        }
     },
     "files": [
-        "src"
+        "src",
+        "README.md",
+        "LICENSE"
     ],
     "sideEffects": false,
+    "publishConfig": {
+        "access": "public"
+    },
     "keywords": [
         "winter",
         "snow",
         "snowflake",
         "cursor",
         "canvas",
-        "christmas"
+        "christmas",
+        "particles",
+        "effect"
     ],
-    "license": "MIT"
+    "author": "anid",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/1larp/winter.git"
+    },
+    "bugs": {
+        "url": "https://github.com/1larp/winter/issues"
+    },
+    "homepage": "https://github.com/1larp/winter#readme"
 }
