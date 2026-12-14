@@ -1,6 +1,7 @@
 import { defaults } from './defaults.js';
 
 const CURSOR_TYPES = ['snowflake', 'star', 'circle', 'text'];
+const DIRECTIONS = ['left', 'right', 'random'];
 
 function isPlainObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -58,7 +59,7 @@ export function resolveOptions(userOptions) {
     const input = isPlainObject(userOptions) ? { ...userOptions } : {};
 
     // Shorthand: `cursor: false` / `particles: false` switch a part off.
-    for (const key of ['cursor', 'particles', 'pile', 'ambient']) {
+    for (const key of ['cursor', 'particles', 'pile', 'ambient', 'wind']) {
         if (input[key] === false) input[key] = { enabled: false };
         else if (input[key] === true) input[key] = key === 'ambient' ? { enabled: true } : {};
     }
@@ -72,6 +73,10 @@ export function resolveOptions(userOptions) {
     const pl = isPlainObject(m.pile) ? m.pile : dpl;
     const da = defaults.ambient;
     const a = isPlainObject(m.ambient) ? m.ambient : da;
+    const dw = defaults.wind;
+    const w = isPlainObject(m.wind) ? m.wind : dw;
+    const dg = dw.gust;
+    const g = isPlainObject(w.gust) ? w.gust : dg;
 
     return {
         autoStart: m.autoStart !== false,
@@ -132,6 +137,16 @@ export function resolveOptions(userOptions) {
             growth: num(a.growth, da.growth, 0, 5),
             maxHeight: num(a.maxHeight, da.maxHeight, 0, 100),
             maxParticles: Math.floor(num(a.maxParticles, da.maxParticles, 0, 3000)),
+        },
+        wind: {
+            enabled: w.enabled !== false,
+            gust: {
+                auto: w.gust !== false && g.auto !== false, // gust: false also disables the timer
+                interval: range(g.interval, dg.interval, 2, 3600),
+                strength: num(g.strength, dg.strength, 0.1, 5),
+                direction: DIRECTIONS.includes(g.direction) ? g.direction : dg.direction,
+                duration: num(g.duration, dg.duration, 1, 20),
+            },
         },
     };
 }

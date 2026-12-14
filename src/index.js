@@ -7,6 +7,7 @@ import { createWorld } from './world.js';
 import { clearSpriteCache } from './sprites.js';
 import { resolveOptions } from './options.js';
 import { createAmbient } from './ambient.js';
+import { createWind } from './wind.js';
 
 export { defaults } from './defaults.js';
 
@@ -15,6 +16,7 @@ function createInertController() {
     const api = {
         start: () => api,
         stop: () => api,
+        gust: () => api,
         destroy() { },
         get isRunning() { return false; },
         get isDestroyed() { return false; },
@@ -37,6 +39,7 @@ export function createWinter(userOptions = {}) {
     const cursor = createCursor(options.cursor);
     const pile = createPile(options.pile, world);
     const particles = createParticles(options.particles, world);
+    const wind = createWind(options.wind, world, pile, options.pile.color);
     const ambient = createAmbient(options.ambient, world, (x, p) =>
         pile.add(x, p.size, {
             growth: options.ambient.growth,
@@ -59,6 +62,7 @@ export function createWinter(userOptions = {}) {
         ctx.clearRect(0, 0, size.width, size.height);
 
         cursor.update(dt);
+        wind.update(dt);
         ambient.update(dt);
         particles.update(dt, cursor.position);
         pile.update(dt);
@@ -66,6 +70,7 @@ export function createWinter(userOptions = {}) {
         ambient.draw(ctx, size.dpr);   // dust furthest back...
         particles.draw(ctx, size.dpr); // ...falling flakes...
         pile.draw(ctx);                // ...tucked into the snow...
+        wind.draw(ctx, size.dpr);      // ...blown snow in front of the pile...
         cursor.draw(ctx);              // ...cursor always on top
     });
 
@@ -95,10 +100,16 @@ export function createWinter(userOptions = {}) {
             if (!running) return api;
             loop.stop();
             cursor.detach();
-            particles.clear(); ambient.clear();
+            particles.clear(); wind.clear(); ambient.clear();
             pile.clear();
             overlay.unmount();
             running = false;
+            return api;
+        },
+
+        /** Trigger one gust now. Optional: { direction: 'left' | 'right', strength: 0.1-5 } */
+        gust(overrides) {
+            if (running) wind.gust(overrides);
             return api;
         },
 

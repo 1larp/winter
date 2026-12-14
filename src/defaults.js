@@ -57,4 +57,14 @@ export const defaults = {
         maxHeight: 8,            // px: the dust layer never builds higher than this on its own
         maxParticles: 600,
     },
+    wind: {
+        enabled: true,           // false disables gusts entirely, including winter.gust()
+        gust: {
+            auto: true,            // false = only gust when you call winter.gust()
+            interval: [20, 40],    // [min, max] seconds between automatic gusts
+            strength: 1,           // 0.1 to 5: wind speed, how much snow lifts, how fast it flies
+            direction: 'random',   // 'left' | 'right' | 'random'
+            duration: 4,           // seconds the gust lasts
+        },
+    },
 };

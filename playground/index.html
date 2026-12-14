@@ -34,6 +34,7 @@
         <button id="start">Start</button>
         <button id="stop">Stop</button>
         <button id="destroy">Destroy</button>
+        <button id="gust">Gust</button>
     </main>
 
     <script type="module">
@@ -43,7 +44,8 @@
             cursor: { type: 'snowflake', size: 28 },
             particles: { fallSpeed: [150, 300] },
             pile: { enabled: true },
-            ambient: { enabled: true, colors: ['#ffd27a'], opacity: [0.4, 0.8] }
+            ambient: { enabled: true, fallSpeed: [80, 150], density: 15 },
+            wind: { gust: { interval: [8, 12] } },
         });
 
         window.winter = winter; // so you can poke at it from the DevTools console
@@ -51,6 +53,7 @@
         document.getElementById('start').onclick = () => winter.start();
         document.getElementById('stop').onclick = () => winter.stop();
         document.getElementById('destroy').onclick = () => winter.destroy();
+        document.getElementById('gust').onclick = () => winter.gust();
     </script>
 </body>
 

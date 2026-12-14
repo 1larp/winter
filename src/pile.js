@@ -1,5 +1,7 @@
 const REDRAW_INTERVAL = 1 / 30; // max pile redraws per second
 const RELAX_STEP = 1 / 60;      // fixed timestep for settling
+const DEEP_SNOW = 30;    // px: at this height or above, snow lifts at full strength
+const DUST_RESIST = 0.35; // thin layers lift at 35% of the rate
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -126,6 +128,44 @@ export function createPile(options, world) {
             hasSnow = true;
             dirty = true;
             settling = true;
+        },
+
+        /**
+ * Wind lifts snow from columns inside [x0, x1].
+ * rate is the fraction removed this frame; onLift(x, area, topHeight) lets the wind spawn debris.
+ */
+        erode(x0, x1, rate, onLift) {
+            if (!options.enabled || !hasSnow || !cols) return;
+
+            const span = Math.max(1, x1 - x0);
+            const i0 = clamp(Math.floor(x0 / colW), 0, cols - 1);
+            const i1 = clamp(Math.ceil(x1 / colW), 0, cols - 1);
+
+            for (let i = i0; i <= i1; i++) {
+                const h = heights[i];
+                if (h <= 0) continue;
+
+                const cx = i * colW + colW / 2;
+                const u = (cx - x0) / span; // 0..1 across the wind band
+                if (u <= 0 || u >= 1) continue;
+
+                // Strongest in the middle of the band, weaker for thin layers.
+                const resist = DUST_RESIST + (1 - DUST_RESIST) * Math.min(1, h / DEEP_SNOW);
+                let lift = h * Math.min(1, rate * Math.sin(Math.PI * u) * resist);
+                if (h - lift < 0.4) lift = h; // don't leave invisible slivers behind
+                if (lift <= 0) continue;
+
+                heights[i] = h - lift;
+                if (onLift) onLift(cx, lift * colW, heights[i]);
+            }
+
+            let any = false;
+            for (let i = 0; i < cols; i++) {
+                if (heights[i] > 0) { any = true; break; }
+            }
+            hasSnow = any;
+            dirty = true;
+            settling = true; // the edges of a cleared patch slump
         },
 
         update(dt) {
